@@ -19,28 +19,56 @@ export function GridEditor({
   onSetRowHeight,
 }: Props) {
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const paintPointerRef = useRef<number | null>(null);
+  const lastPaintedRef = useRef<string | null>(null);
   const [paintMode, setPaintMode] = useState<null | boolean>(null);
 
-  const handlePointerDown = useCallback(
-    (r: number, c: number, ev: React.PointerEvent) => {
+  const findCellAt = (clientX: number, clientY: number): { r: number; c: number } | null => {
+    const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+    if (!el || !el.classList.contains("cell")) return null;
+    const r = Number(el.dataset.row);
+    const c = Number(el.dataset.col);
+    if (!Number.isFinite(r) || !Number.isFinite(c)) return null;
+    return { r, c };
+  };
+
+  const handleCellPointerDown = useCallback(
+    (r: number, c: number, ev: React.PointerEvent<HTMLDivElement>) => {
       ev.preventDefault();
       const newVal = !state.cells[r][c];
       setPaintMode(newVal);
       onSetCell(r, c, newVal);
-      (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
+      lastPaintedRef.current = `${r},${c}`;
+      const grid = gridRef.current;
+      if (grid) {
+        grid.setPointerCapture?.(ev.pointerId);
+        paintPointerRef.current = ev.pointerId;
+      }
     },
     [state.cells, onSetCell],
   );
 
-  const handlePointerEnter = useCallback(
-    (r: number, c: number) => {
+  const handleGridPointerMove = useCallback(
+    (ev: React.PointerEvent<HTMLDivElement>) => {
       if (paintMode === null) return;
-      onSetCell(r, c, paintMode);
+      if (paintPointerRef.current !== null && paintPointerRef.current !== ev.pointerId) return;
+      const hit = findCellAt(ev.clientX, ev.clientY);
+      if (!hit) return;
+      const key = `${hit.r},${hit.c}`;
+      if (lastPaintedRef.current === key) return;
+      lastPaintedRef.current = key;
+      onSetCell(hit.r, hit.c, paintMode);
     },
     [paintMode, onSetCell],
   );
 
-  const handlePointerUp = useCallback(() => {
+  const endPaint = useCallback((ev?: React.PointerEvent<HTMLDivElement>) => {
+    const grid = gridRef.current;
+    if (ev && grid?.hasPointerCapture?.(ev.pointerId)) {
+      grid.releasePointerCapture(ev.pointerId);
+    }
+    paintPointerRef.current = null;
+    lastPaintedRef.current = null;
     setPaintMode(null);
   }, []);
 
@@ -104,15 +132,23 @@ export function GridEditor({
   };
 
   return (
-    <div className="grid-editor" ref={gridRef} style={gridStyle} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp}>
+    <div
+      className="grid-editor"
+      ref={gridRef}
+      style={gridStyle}
+      onPointerMove={handleGridPointerMove}
+      onPointerUp={endPaint}
+      onPointerCancel={endPaint}
+    >
       {state.cells.map((row, r) =>
         row.map((filled, c) => (
           <div
             key={`${r}-${c}`}
             className={`cell ${filled ? "filled" : ""}`}
+            data-row={r}
+            data-col={c}
             style={{ gridRow: r + 1, gridColumn: c + 1 }}
-            onPointerDown={(ev) => handlePointerDown(r, c, ev)}
-            onPointerEnter={() => handlePointerEnter(r, c)}
+            onPointerDown={(ev) => handleCellPointerDown(r, c, ev)}
           />
         )),
       )}
