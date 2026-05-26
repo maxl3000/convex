@@ -34,11 +34,13 @@ function WrapPreview({
   ratio,
   shapeMargin,
   float,
+  imageUrl,
 }: {
   polygon: string;
   ratio: number;
   shapeMargin: number;
   float: "left" | "right";
+  imageUrl: string;
 }) {
   if (!polygon) return null;
   return (
@@ -51,10 +53,21 @@ function WrapPreview({
           width: "42%",
           aspectRatio: String(ratio),
           shapeOutside: `polygon(${polygon})`,
-          clipPath: `polygon(${polygon})`,
           shapeMargin: `${shapeMargin}px`,
         }}
-      />
+      >
+        <div
+          className="wrap-shape-img"
+          style={{
+            width: "100%",
+            height: "100%",
+            clipPath: `polygon(${polygon})`,
+            backgroundImage: `url("${imageUrl || ""}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        />
+      </div>
       <h3 className="wrap-headline">Deine Headline</h3>
       <p className="wrap-text">{LOREM}</p>
     </div>
@@ -81,7 +94,7 @@ export function OutputPanel({ state }: Props) {
   const [shapeClass, setShapeClass] = useState("shape-float");
   const [shapeMargin, setShapeMargin] = useState<number>(16);
   const [floatSide, setFloatSide] = useState<"left" | "right">("left");
-  const [floatWidth, setFloatWidth] = useState<number>(320);
+  const [imageUrl, setImageUrl] = useState("https://placehold.co/600x400");
 
   const result = useMemo(() => {
     if (!customSize || sourceW === 0 || sourceH === 0) {
@@ -113,7 +126,6 @@ export function OutputPanel({ state }: Props) {
   ]);
 
   const ratio = result.height > 0 ? result.width / result.height : 1;
-  const floatHeight = Math.round(floatWidth / ratio);
 
   const polygon = useMemo(() => {
     if (tab !== "shape" || !result.d) return "";
@@ -133,15 +145,15 @@ export function OutputPanel({ state }: Props) {
         return toShapeOutsideSnippet({
           polygon,
           className: shapeClass,
-          width: floatWidth,
-          height: floatHeight,
+          ratioW: result.width,
+          ratioH: result.height,
           shapeMargin,
           float: floatSide,
-          fill: "#3E87FF",
+          imageUrl,
         });
     }
     return "";
-  }, [tab, result, polygon, shapeClass, floatWidth, floatHeight, shapeMargin, floatSide]);
+  }, [tab, result, polygon, shapeClass, imageUrl, shapeMargin, floatSide]);
 
   const handleCopy = async () => {
     if (!text) return;
@@ -185,14 +197,13 @@ export function OutputPanel({ state }: Props) {
             />
           </label>
           <label>
-            Breite (px)
+            Bild-URL
             <input
-              type="number"
-              min={1}
-              value={floatWidth}
-              onChange={(e) => setFloatWidth(Math.max(1, Number(e.target.value) || 1))}
+              type="text"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="https://…/bild.jpg"
             />
-            <span className="muted-inline">Höhe {floatHeight}px (auto)</span>
           </label>
           <label>
             Offset / shape-margin (px)
@@ -222,6 +233,7 @@ export function OutputPanel({ state }: Props) {
             ratio={ratio}
             shapeMargin={shapeMargin}
             float={floatSide}
+            imageUrl={imageUrl}
           />
         </div>
       ) : (
