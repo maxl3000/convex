@@ -368,3 +368,58 @@ label.checkbox {
 .preview-overlay rect {
   stroke: rgba(255, 255, 255, 0.5);
 }
+
+.shape-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.shape-controls > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shape-controls input[type="text"] {
+  flex: 1;
+  min-width: 120px;
+  font: inherit;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.muted-inline {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wrap-preview {
+  background: #fff;
+  color: #1a1a1a;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+.wrap-shape {
+  background: var(--accent);
+}
+
+.wrap-headline {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #111;
+}
+
+.wrap-text {
+  margin: 0;
+}

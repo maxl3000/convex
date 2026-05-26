@@ -18,6 +18,44 @@ export function toPathD(result: PathResult): string {
   return result.d;
 }
 
+function sanitizeClass(name: string): string {
+  const cleaned = name.trim().replace(/^\.+/, "").trim();
+  return cleaned || "shape-float";
+}
+
+export function toShapeOutsideSnippet(options: {
+  polygon: string;
+  className: string;
+  width: number;
+  height: number;
+  shapeMargin: number;
+  float: "left" | "right";
+  fill?: string;
+}): string {
+  const cls = sanitizeClass(options.className);
+  const fill = options.fill ?? "#3E87FF";
+  const w = Math.round(options.width);
+  const h = Math.round(options.height);
+  const poly = options.polygon;
+  return `<!-- Form zuerst in den Container, danach Headline + Text -->
+<div class="${cls}" aria-hidden="true"></div>
+<h2>Deine Headline</h2>
+<p>Dein Fließtext … füge genug Text ein, dass er höher als die Form ist —
+   Headline und Text fließen gemeinsam um dieselbe Form.</p>
+
+<style>
+.${cls} {
+  float: ${options.float};
+  width: ${w}px;
+  height: ${h}px;
+  shape-outside: polygon(${poly});
+  shape-margin: ${options.shapeMargin}px;
+  clip-path: polygon(${poly});
+  background: ${fill};
+}
+</style>`;
+}
+
 export function downloadSvg(result: PathResult, filename = "shape.svg") {
   const blob = new Blob([toSvgMarkup(result)], { type: "image/svg+xml" });
   const url = URL.createObjectURL(blob);
