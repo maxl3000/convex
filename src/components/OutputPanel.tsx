@@ -1,19 +1,65 @@
 import { useMemo, useState } from "react";
 import { generatePath } from "../lib/pathGenerator";
-import { downloadSvg, toCssClipPath, toPathD, toSvgMarkup } from "../lib/output";
+import {
+  downloadSvg,
+  toCssClipPath,
+  toPathD,
+  toShapeOutsideSnippet,
+  toSvgMarkup,
+} from "../lib/output";
+import { buildPolygon } from "../lib/polygon";
 import type { GridState } from "../types";
 
 type Props = {
   state: GridState;
 };
 
-type TabId = "svg" | "css" | "d";
+type TabId = "svg" | "css" | "d" | "shape";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "svg", label: "SVG (Webflow Embed)" },
   { id: "css", label: "CSS clip-path" },
   { id: "d", label: "Pfad d" },
+  { id: "shape", label: "Text-Umfluss" },
 ];
+
+const LOREM =
+  "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy " +
+  "eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam " +
+  "voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet " +
+  "clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.";
+
+function WrapPreview({
+  polygon,
+  ratio,
+  shapeMargin,
+  float,
+}: {
+  polygon: string;
+  ratio: number;
+  shapeMargin: number;
+  float: "left" | "right";
+}) {
+  if (!polygon) return null;
+  return (
+    <div className="wrap-preview">
+      <div
+        className="wrap-shape"
+        aria-hidden="true"
+        style={{
+          float,
+          width: "42%",
+          aspectRatio: String(ratio),
+          shapeOutside: `polygon(${polygon})`,
+          clipPath: `polygon(${polygon})`,
+          shapeMargin: `${shapeMargin}px`,
+        }}
+      />
+      <h3 className="wrap-headline">Deine Headline</h3>
+      <p className="wrap-text">{LOREM}</p>
+    </div>
+  );
+}
 
 export function OutputPanel({ state }: Props) {
   const [tab, setTab] = useState<TabId>("svg");
@@ -31,6 +77,11 @@ export function OutputPanel({ state }: Props) {
   const [customSize, setCustomSize] = useState(false);
   const [exportW, setExportW] = useState<number>(sourceW);
   const [exportH, setExportH] = useState<number>(sourceH);
+
+  const [shapeClass, setShapeClass] = useState("shape-float");
+  const [shapeMargin, setShapeMargin] = useState<number>(16);
+  const [floatSide, setFloatSide] = useState<"left" | "right">("left");
+  const [floatWidth, setFloatWidth] = useState<number>(320);
 
   const result = useMemo(() => {
     if (!customSize || sourceW === 0 || sourceH === 0) {
@@ -61,6 +112,14 @@ export function OutputPanel({ state }: Props) {
     exportH,
   ]);
 
+  const ratio = result.height > 0 ? result.width / result.height : 1;
+  const floatHeight = Math.round(floatWidth / ratio);
+
+  const polygon = useMemo(() => {
+    if (tab !== "shape" || !result.d) return "";
+    return buildPolygon(result.d, result.width, result.height);
+  }, [tab, result.d, result.width, result.height]);
+
   const text = useMemo(() => {
     if (!result.d) return "";
     switch (tab) {
@@ -70,9 +129,19 @@ export function OutputPanel({ state }: Props) {
         return toCssClipPath(result);
       case "d":
         return toPathD(result);
+      case "shape":
+        return toShapeOutsideSnippet({
+          polygon,
+          className: shapeClass,
+          width: floatWidth,
+          height: floatHeight,
+          shapeMargin,
+          float: floatSide,
+          fill: "#3E87FF",
+        });
     }
     return "";
-  }, [tab, result]);
+  }, [tab, result, polygon, shapeClass, floatWidth, floatHeight, shapeMargin, floatSide]);
 
   const handleCopy = async () => {
     if (!text) return;
@@ -104,56 +173,111 @@ export function OutputPanel({ state }: Props) {
         ))}
       </div>
 
-      <div className="export-size">
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={customSize}
-            onChange={(e) => setCustomSize(e.target.checked)}
-          />
-          Export-Größe anpassen (viewBox)
-        </label>
-        {customSize && (
-          <div className="export-size-inputs">
-            <label>
-              Breite
-              <input
-                type="number"
-                min={1}
-                value={exportW}
-                onChange={(e) => setExportW(Math.max(1, Number(e.target.value) || 1))}
-              />
-            </label>
-            <label>
-              Höhe
-              <input
-                type="number"
-                min={1}
-                value={exportH}
-                onChange={(e) => setExportH(Math.max(1, Number(e.target.value) || 1))}
-              />
-            </label>
+      {tab === "shape" ? (
+        <div className="shape-controls">
+          <label>
+            CSS-Klasse
+            <input
+              type="text"
+              value={shapeClass}
+              onChange={(e) => setShapeClass(e.target.value)}
+              placeholder="shape-float"
+            />
+          </label>
+          <label>
+            Breite (px)
+            <input
+              type="number"
+              min={1}
+              value={floatWidth}
+              onChange={(e) => setFloatWidth(Math.max(1, Number(e.target.value) || 1))}
+            />
+            <span className="muted-inline">Höhe {floatHeight}px (auto)</span>
+          </label>
+          <label>
+            Offset / shape-margin (px)
+            <input
+              type="number"
+              min={0}
+              value={shapeMargin}
+              onChange={(e) => setShapeMargin(Math.max(0, Number(e.target.value) || 0))}
+            />
+          </label>
+          <div className="seg">
             <button
-              type="button"
-              onClick={() => {
-                setExportW(sourceW);
-                setExportH(sourceH);
-              }}
+              className={floatSide === "left" ? "active" : ""}
+              onClick={() => setFloatSide("left")}
             >
-              Auf Quelle zurücksetzen
+              Float links
+            </button>
+            <button
+              className={floatSide === "right" ? "active" : ""}
+              onClick={() => setFloatSide("right")}
+            >
+              Float rechts
             </button>
           </div>
-        )}
-      </div>
+          <WrapPreview
+            polygon={polygon}
+            ratio={ratio}
+            shapeMargin={shapeMargin}
+            float={floatSide}
+          />
+        </div>
+      ) : (
+        <div className="export-size">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={customSize}
+              onChange={(e) => setCustomSize(e.target.checked)}
+            />
+            Export-Größe anpassen (viewBox)
+          </label>
+          {customSize && (
+            <div className="export-size-inputs">
+              <label>
+                Breite
+                <input
+                  type="number"
+                  min={1}
+                  value={exportW}
+                  onChange={(e) => setExportW(Math.max(1, Number(e.target.value) || 1))}
+                />
+              </label>
+              <label>
+                Höhe
+                <input
+                  type="number"
+                  min={1}
+                  value={exportH}
+                  onChange={(e) => setExportH(Math.max(1, Number(e.target.value) || 1))}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportW(sourceW);
+                  setExportH(sourceH);
+                }}
+              >
+                Auf Quelle zurücksetzen
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <textarea readOnly value={text} placeholder="Keine Form ausgewählt" />
       <div className="output-actions">
         <button onClick={handleCopy} disabled={!text}>
           {copied ? "Kopiert ✓" : "In Zwischenablage"}
         </button>
-        <button onClick={handleDownload} disabled={!result.d}>
-          SVG herunterladen
-        </button>
+        {tab !== "shape" && (
+          <button onClick={handleDownload} disabled={!result.d}>
+            SVG herunterladen
+          </button>
+        )}
       </div>
     </div>
   );
