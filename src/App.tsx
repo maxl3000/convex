@@ -1,12 +1,18 @@
+import { useState } from "react";
 import { ControlPanel } from "./components/ControlPanel";
 import { GridEditor } from "./components/GridEditor";
 import { OutputPanel } from "./components/OutputPanel";
 import { ShapePreview } from "./components/ShapePreview";
-import { StatesPanel } from "./components/StatesPanel";
 import { useGridState } from "./state/useGridState";
+import type { OverlayConfig } from "./types";
 
 export default function App() {
   const grid = useGridState();
+  const [overlay, setOverlay] = useState<OverlayConfig>({
+    enabled: false,
+    cols: 3,
+    rows: 3,
+  });
 
   return (
     <div className="app">
@@ -33,7 +39,7 @@ export default function App() {
 
         <section className="panel panel-preview">
           <h2>Vorschau</h2>
-          <ShapePreview state={grid.state} />
+          <ShapePreview state={grid.state} overlay={overlay} />
         </section>
 
         <section className="panel panel-controls">
@@ -42,30 +48,22 @@ export default function App() {
             state={grid.state}
             totalWidth={grid.totalWidth}
             totalHeight={grid.totalHeight}
+            overlay={overlay}
             onCols={grid.setCols}
             onRows={grid.setRows}
             onRadius={grid.setRadius}
             onUniformMode={grid.setUniformMode}
+            onFormat={grid.setFormat}
+            onCanvasSize={grid.setCanvasSize}
+            onOverlayChange={setOverlay}
             onClear={grid.clearCells}
             onFill={grid.fillCells}
           />
         </section>
 
-        <section className="panel panel-states">
-          <h2>States</h2>
-          <StatesPanel
-            snapshots={grid.snapshots}
-            activeIdx={grid.activeIdx}
-            onSelect={grid.selectState}
-            onAdd={grid.addState}
-            onDelete={grid.deleteState}
-            onRename={grid.renameState}
-          />
-        </section>
-
         <section className="panel panel-output">
           <h2>Output</h2>
-          <OutputPanel snapshots={grid.snapshots} activeIdx={grid.activeIdx} />
+          <OutputPanel state={grid.state} />
         </section>
       </main>
     </div>
