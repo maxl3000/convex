@@ -34,13 +34,11 @@ function WrapPreview({
   ratio,
   shapeMargin,
   float,
-  imageUrl,
 }: {
   polygon: string;
   ratio: number;
   shapeMargin: number;
   float: "left" | "right";
-  imageUrl: string;
 }) {
   if (!polygon) return null;
   return (
@@ -55,9 +53,6 @@ function WrapPreview({
           shapeOutside: `polygon(${polygon})`,
           shapeMargin: `${shapeMargin}px`,
           clipPath: `polygon(${polygon})`,
-          backgroundImage: `url("${imageUrl || ""}")`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
         }}
       />
       <h3 className="wrap-headline">Deine Headline</h3>
@@ -86,7 +81,6 @@ export function OutputPanel({ state }: Props) {
   const [shapeClass, setShapeClass] = useState("shape-float");
   const [shapeMargin, setShapeMargin] = useState<number>(16);
   const [floatSide, setFloatSide] = useState<"left" | "right">("left");
-  const [imageUrl, setImageUrl] = useState("https://placehold.co/600x400");
 
   const result = useMemo(() => {
     if (!customSize || sourceW === 0 || sourceH === 0) {
@@ -141,11 +135,10 @@ export function OutputPanel({ state }: Props) {
           ratioH: result.height,
           shapeMargin,
           float: floatSide,
-          imageUrl,
         });
     }
     return "";
-  }, [tab, result, polygon, shapeClass, imageUrl, shapeMargin, floatSide]);
+  }, [tab, result, polygon, shapeClass, shapeMargin, floatSide]);
 
   const handleCopy = async () => {
     if (!text) return;
@@ -189,15 +182,6 @@ export function OutputPanel({ state }: Props) {
             />
           </label>
           <label>
-            Bild-URL
-            <input
-              type="text"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://…/bild.jpg"
-            />
-          </label>
-          <label>
             Offset / shape-margin (px)
             <input
               type="number"
@@ -225,7 +209,6 @@ export function OutputPanel({ state }: Props) {
             ratio={ratio}
             shapeMargin={shapeMargin}
             float={floatSide}
-            imageUrl={imageUrl}
           />
         </div>
       ) : (
