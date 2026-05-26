@@ -26,19 +26,22 @@ function sanitizeClass(name: string): string {
 export function toShapeOutsideSnippet(options: {
   polygon: string;
   className: string;
-  width: number;
-  height: number;
+  ratioW: number;
+  ratioH: number;
   shapeMargin: number;
   float: "left" | "right";
-  fill?: string;
+  imageUrl?: string;
 }): string {
   const cls = sanitizeClass(options.className);
-  const fill = options.fill ?? "#3E87FF";
-  const w = Math.round(options.width);
-  const h = Math.round(options.height);
+  const w = Math.round(options.ratioW);
+  const h = Math.round(options.ratioH);
   const poly = options.polygon;
-  return `<!-- Form zuerst in den Container, danach Headline + Text -->
-<div class="${cls}" aria-hidden="true"></div>
+  const url = (options.imageUrl ?? "").trim() || "BILD-URL";
+  return `<!-- Form zuerst in den Container, danach Headline + Text.
+     Eltern-Container braucht eine Größe (Form-Verhältnis ≈ ${w} / ${h}). -->
+<div class="${cls}" aria-hidden="true">
+  <div class="${cls}-img"></div>
+</div>
 <h2>Deine Headline</h2>
 <p>Dein Fließtext … füge genug Text ein, dass er höher als die Form ist —
    Headline und Text fließen gemeinsam um dieselbe Form.</p>
@@ -46,12 +49,18 @@ export function toShapeOutsideSnippet(options: {
 <style>
 .${cls} {
   float: ${options.float};
-  width: ${w}px;
-  height: ${h}px;
+  width: 100%;
+  height: 100%;
   shape-outside: polygon(${poly});
   shape-margin: ${options.shapeMargin}px;
+}
+.${cls}-img {
+  width: 100%;
+  height: 100%;
   clip-path: polygon(${poly});
-  background: ${fill};
+  background-image: url("${url}");
+  background-size: cover;
+  background-position: center;
 }
 </style>`;
 }

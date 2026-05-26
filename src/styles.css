@@ -411,7 +411,11 @@ label.checkbox {
 }
 
 .wrap-shape {
-  background: var(--accent);
+  background: transparent;
+}
+
+.wrap-shape-img {
+  background-color: var(--accent);
 }
 
 .wrap-headline {
