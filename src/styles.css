@@ -411,10 +411,6 @@ label.checkbox {
 }
 
 .wrap-shape {
-  background: transparent;
-}
-
-.wrap-shape-img {
   background-color: var(--accent);
 }
 

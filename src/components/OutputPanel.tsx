@@ -54,20 +54,12 @@ function WrapPreview({
           aspectRatio: String(ratio),
           shapeOutside: `polygon(${polygon})`,
           shapeMargin: `${shapeMargin}px`,
+          clipPath: `polygon(${polygon})`,
+          backgroundImage: `url("${imageUrl || ""}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
-      >
-        <div
-          className="wrap-shape-img"
-          style={{
-            width: "100%",
-            height: "100%",
-            clipPath: `polygon(${polygon})`,
-            backgroundImage: `url("${imageUrl || ""}")`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        />
-      </div>
+      />
       <h3 className="wrap-headline">Deine Headline</h3>
       <p className="wrap-text">{LOREM}</p>
     </div>
