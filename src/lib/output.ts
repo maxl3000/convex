@@ -30,24 +30,23 @@ export function toShapeOutsideSnippet(options: {
   ratioH: number;
   shapeMargin: number;
   float: "left" | "right";
-  imageUrl?: string;
 }): string {
   const cls = sanitizeClass(options.className);
   const w = Math.round(options.ratioW);
   const h = Math.round(options.ratioH);
   const poly = options.polygon;
-  const url = (options.imageUrl ?? "").trim() || "BILD-URL";
-  return `<!-- Damit Text umfließt, MUSS die Struktur so aussehen:
-     - Eltern-Container: display: block  (NICHT Flex/Grid – dort wird float ignoriert!)
-     - Float zuerst, danach Headline + Text als normale Geschwister im selben Container.
+  return `<!-- Klasse "${cls}" auf dein Bild-Element in Webflow, dieses <style> in ein Code Embed.
+
+  Damit Text umfließt, MUSS die Struktur so aussehen:
+   - Eltern-Container: display: block  (NICHT Flex/Grid – dort wird float ignoriert!)
+   - Float zuerst, danach Headline + Text als normale Geschwister im selben Container:
 
   <div style="display:block">
-    <div class="${cls}"></div>
+    <img class="${cls}" src="…">
     <h2>Deine Headline</h2>
     <p>Dein Text …</p>
   </div>
-
-  Die Klasse "${cls}" kommt auf das Float-/Bild-Div, dieses <style> in ein Code Embed. -->
+-->
 <style>
 .${cls} {
   float: ${options.float};
@@ -56,9 +55,7 @@ export function toShapeOutsideSnippet(options: {
   shape-outside: polygon(${poly});
   shape-margin: ${options.shapeMargin}px;
   clip-path: polygon(${poly});
-  background-image: url("${url}");
-  background-size: cover;
-  background-position: center;
+  object-fit: cover;
 }
 </style>`;
 }
