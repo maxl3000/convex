@@ -37,8 +37,7 @@ export function toShapeOutsideSnippet(options: {
   const h = Math.round(options.ratioH);
   const poly = options.polygon;
   const url = (options.imageUrl ?? "").trim() || "BILD-URL";
-  return `<!-- Form zuerst in den Container, danach Headline + Text.
-     Eltern-Container braucht eine Größe (Form-Verhältnis ≈ ${w} / ${h}). -->
+  return `<!-- Form zuerst in den Container, danach Headline + Text. -->
 <div class="${cls}" aria-hidden="true">
   <div class="${cls}-img"></div>
 </div>
@@ -50,7 +49,7 @@ export function toShapeOutsideSnippet(options: {
 .${cls} {
   float: ${options.float};
   width: 100%;
-  height: 100%;
+  aspect-ratio: ${w} / ${h};
   shape-outside: polygon(${poly});
   shape-margin: ${options.shapeMargin}px;
 }
