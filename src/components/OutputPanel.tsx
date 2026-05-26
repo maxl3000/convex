@@ -1,18 +1,25 @@
 import { useMemo, useState } from "react";
 import { generatePath } from "../lib/pathGenerator";
-import { downloadSvg, toCssClipPath, toPathD, toSvgMarkup } from "../lib/output";
+import {
+  downloadSvg,
+  toCssClipPath,
+  toPathD,
+  toShapeOutside,
+  toSvgMarkup,
+} from "../lib/output";
 import type { GridState } from "../types";
 
 type Props = {
   state: GridState;
 };
 
-type TabId = "svg" | "css" | "d";
+type TabId = "svg" | "css" | "d" | "shape";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "svg", label: "SVG (Webflow Embed)" },
   { id: "css", label: "CSS clip-path" },
   { id: "d", label: "Pfad d" },
+  { id: "shape", label: "Text-Umfluss" },
 ];
 
 export function OutputPanel({ state }: Props) {
@@ -31,6 +38,8 @@ export function OutputPanel({ state }: Props) {
   const [customSize, setCustomSize] = useState(false);
   const [exportW, setExportW] = useState<number>(sourceW);
   const [exportH, setExportH] = useState<number>(sourceH);
+  const [shapeMargin, setShapeMargin] = useState<number>(16);
+  const [floatSide, setFloatSide] = useState<"left" | "right">("left");
 
   const result = useMemo(() => {
     if (!customSize || sourceW === 0 || sourceH === 0) {
@@ -70,9 +79,15 @@ export function OutputPanel({ state }: Props) {
         return toCssClipPath(result);
       case "d":
         return toPathD(result);
+      case "shape":
+        return toShapeOutside(result, {
+          fill: "#3E87FF",
+          shapeMargin,
+          float: floatSide,
+        });
     }
     return "";
-  }, [tab, result]);
+  }, [tab, result, shapeMargin, floatSide]);
 
   const handleCopy = async () => {
     if (!text) return;
@@ -145,6 +160,38 @@ export function OutputPanel({ state }: Props) {
           </div>
         )}
       </div>
+
+      {tab === "shape" && (
+        <div className="shape-controls">
+          <label>
+            shape-margin (px)
+            <input
+              type="number"
+              min={0}
+              value={shapeMargin}
+              onChange={(e) => setShapeMargin(Math.max(0, Number(e.target.value) || 0))}
+            />
+          </label>
+          <div className="seg">
+            <button
+              className={floatSide === "left" ? "active" : ""}
+              onClick={() => setFloatSide("left")}
+            >
+              Float links
+            </button>
+            <button
+              className={floatSide === "right" ? "active" : ""}
+              onClick={() => setFloatSide("right")}
+            >
+              Float rechts
+            </button>
+          </div>
+          <small className="shape-hint">
+            Tipp: Aktiviere „Export-Größe", um den Pfad in der echten Pixelgröße
+            zu erzeugen — shape-outside skaliert nicht über viewBox.
+          </small>
+        </div>
+      )}
 
       <textarea readOnly value={text} placeholder="Keine Form ausgewählt" />
       <div className="output-actions">
