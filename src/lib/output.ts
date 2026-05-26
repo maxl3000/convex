@@ -37,14 +37,17 @@ export function toShapeOutsideSnippet(options: {
   const h = Math.round(options.ratioH);
   const poly = options.polygon;
   const url = (options.imageUrl ?? "").trim() || "BILD-URL";
-  return `<!-- Form zuerst in den Container, danach Headline + Text. -->
-<div class="${cls}" aria-hidden="true">
-  <div class="${cls}-img"></div>
-</div>
-<h2>Deine Headline</h2>
-<p>Dein Fließtext … füge genug Text ein, dass er höher als die Form ist —
-   Headline und Text fließen gemeinsam um dieselbe Form.</p>
+  return `<!-- Damit Text umfließt, MUSS die Struktur so aussehen:
+     - Eltern-Container: display: block  (NICHT Flex/Grid – dort wird float ignoriert!)
+     - Float zuerst, danach Headline + Text als normale Geschwister im selben Container.
 
+  <div style="display:block">
+    <div class="${cls}"></div>
+    <h2>Deine Headline</h2>
+    <p>Dein Text …</p>
+  </div>
+
+  Die Klasse "${cls}" kommt auf das Float-/Bild-Div, dieses <style> in ein Code Embed. -->
 <style>
 .${cls} {
   float: ${options.float};
@@ -52,10 +55,6 @@ export function toShapeOutsideSnippet(options: {
   aspect-ratio: ${w} / ${h};
   shape-outside: polygon(${poly});
   shape-margin: ${options.shapeMargin}px;
-}
-.${cls}-img {
-  width: 100%;
-  height: 100%;
   clip-path: polygon(${poly});
   background-image: url("${url}");
   background-size: cover;
