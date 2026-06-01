@@ -1,6 +1,6 @@
 export type Cells = boolean[][];
 
-export type AspectFormat = "16:9" | "3:2" | "1:1" | "custom";
+export type AspectFormat = "16:9" | "3:2" | "1:1" | "2:3" | "custom";
 
 export type GridState = {
   cols: number;

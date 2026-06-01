@@ -20,6 +20,7 @@ const FORMATS: { id: AspectFormat; label: string }[] = [
   { id: "16:9", label: "16:9" },
   { id: "3:2", label: "3:2" },
   { id: "1:1", label: "1:1" },
+  { id: "2:3", label: "2:3" },
   { id: "custom", label: "Custom" },
 ];
 
