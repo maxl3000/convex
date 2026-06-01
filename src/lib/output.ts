@@ -18,6 +18,83 @@ export function toPathD(result: PathResult): string {
   return result.d;
 }
 
+type PathCommand =
+  | { type: "M" | "L"; x: number; y: number }
+  | { type: "A"; rx: number; ry: number; large: number; sweep: number; x: number; y: number }
+  | { type: "Z" };
+
+function parsePath(d: string): PathCommand[] {
+  const commands: PathCommand[] = [];
+  const re = /([MLAZ])([^MLAZ]*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(d)) !== null) {
+    const cmd = m[1];
+    const args = m[2]
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number);
+    if (cmd === "M") commands.push({ type: "M", x: args[0], y: args[1] });
+    else if (cmd === "L") commands.push({ type: "L", x: args[0], y: args[1] });
+    else if (cmd === "A")
+      commands.push({
+        type: "A",
+        rx: args[0],
+        ry: args[1],
+        large: args[3],
+        sweep: args[4],
+        x: args[5],
+        y: args[6],
+      });
+    else if (cmd === "Z") commands.push({ type: "Z" });
+  }
+  return commands;
+}
+
+function fmtPct(n: number): string {
+  if (Math.abs(n) < 1e-9) return "0";
+  const rounded = Math.round(n * 1000) / 1000;
+  return rounded.toString();
+}
+
+export function toShapeBody(result: PathResult): string {
+  const { d, width, height } = result;
+  if (!d || width <= 0 || height <= 0) return "";
+  const commands = parsePath(d);
+  const xPct = (x: number) => fmtPct((x / width) * 100);
+  const yPct = (y: number) => fmtPct((y / height) * 100);
+
+  const lines: string[] = [];
+  let started = false;
+  for (const c of commands) {
+    if (c.type === "M") {
+      lines.push(
+        started
+          ? `move to ${xPct(c.x)}% ${yPct(c.y)}%`
+          : `from ${xPct(c.x)}% ${yPct(c.y)}%`,
+      );
+      started = true;
+    } else if (c.type === "L") {
+      lines.push(`line to ${xPct(c.x)}% ${yPct(c.y)}%`);
+    } else if (c.type === "A") {
+      const dir = c.sweep === 1 ? "cw" : "ccw";
+      const size = c.large === 1 ? "large" : "small";
+      lines.push(
+        `arc to ${xPct(c.x)}% ${yPct(c.y)}% of ${xPct(c.rx)}% ${yPct(c.ry)}% ${dir} ${size}`,
+      );
+    } else if (c.type === "Z") {
+      lines.push("close");
+    }
+  }
+  return lines.join(",\n  ");
+}
+
+export function toCssClipPathShape(result: PathResult): string {
+  const body = toShapeBody(result);
+  if (!body) return "";
+  return `clip-path: shape(\n  ${body}\n);`;
+}
+
 function sanitizeClass(name: string): string {
   const cleaned = name.trim().replace(/^\.+/, "").trim();
   return cleaned || "shape-float";

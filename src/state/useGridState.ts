@@ -10,6 +10,7 @@ const FORMAT_RATIOS: Record<Exclude<AspectFormat, "custom">, number> = {
   "16:9": 16 / 9,
   "3:2": 3 / 2,
   "1:1": 1,
+  "2:3": 2 / 3,
 };
 
 function makeCells(rows: number, cols: number, fill = false): Cells {

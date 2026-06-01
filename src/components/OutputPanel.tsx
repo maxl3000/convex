@@ -3,6 +3,7 @@ import { generatePath } from "../lib/pathGenerator";
 import {
   downloadSvg,
   toCssClipPath,
+  toCssClipPathShape,
   toPathD,
   toShapeOutsideSnippet,
   toSvgMarkup,
@@ -14,11 +15,12 @@ type Props = {
   state: GridState;
 };
 
-type TabId = "svg" | "css" | "d" | "shape";
+type TabId = "svg" | "css" | "css-shape" | "d" | "shape";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "svg", label: "SVG (Webflow Embed)" },
   { id: "css", label: "CSS clip-path" },
+  { id: "css-shape", label: "CSS shape()" },
   { id: "d", label: "Pfad d" },
   { id: "shape", label: "Text-Umfluss" },
 ];
@@ -125,6 +127,8 @@ export function OutputPanel({ state }: Props) {
         return toSvgMarkup(result, { fill: "#3E87FF" });
       case "css":
         return toCssClipPath(result);
+      case "css-shape":
+        return toCssClipPathShape(result);
       case "d":
         return toPathD(result);
       case "shape":
